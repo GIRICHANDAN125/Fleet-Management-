@@ -1,14 +1,21 @@
 const express = require("express");
-const router = express.Router();
+const controller = require("../controllers/maintenanceController");
+const { validateBody, validateIdParam } = require("../middlewares/validate");
 const {
-  getMaintenance,
-  createMaintenance,
-  updateMaintenance
-} = require("../controllers/maintenanceController");
-const { auth, authorize } = require("../middlewares/authMiddleware");
+  maintenanceCreateSchema,
+  maintenanceUpdateSchema,
+} = require("../validators/schemas");
 
-router.get("/", auth, getMaintenance);
-router.post("/", auth, authorize("admin", "manager"), createMaintenance);
-router.put("/:id", auth, authorize("admin", "manager"), updateMaintenance);
+const router = express.Router();
+
+router.get("/", controller.listMaintenance);
+router.post("/", validateBody(maintenanceCreateSchema), controller.createMaintenance);
+router.put(
+  "/:id",
+  validateIdParam("id"),
+  validateBody(maintenanceUpdateSchema),
+  controller.updateMaintenance
+);
+router.delete("/:id", validateIdParam("id"), controller.deleteMaintenance);
 
 module.exports = router;

@@ -1,22 +1,14 @@
 const express = require("express");
+const controller = require("../controllers/vehicleController");
+const { validateBody, validateIdParam } = require("../middlewares/validate");
+const { vehicleCreateSchema, vehicleUpdateSchema } = require("../validators/schemas");
+
 const router = express.Router();
 
-const {
-  getVehicles,
-  addVehicle,
-  markMaintenance,
-  markDelay,
-  updateVehicleStatus
-} = require("../controllers/vehicleController");
-
-/* =========================
-   VEHICLE ROUTES
-   ========================= */
-router.get("/", getVehicles);
-router.post("/", addVehicle);
-
-router.patch("/:id/maintenance", markMaintenance);
-router.patch("/:id/delay", markDelay);
-router.patch("/:id/status", updateVehicleStatus);
+router.get("/", controller.listVehicles);
+router.get("/:id", validateIdParam("id"), controller.getVehicle);
+router.post("/", validateBody(vehicleCreateSchema), controller.createVehicle);
+router.put("/:id", validateIdParam("id"), validateBody(vehicleUpdateSchema), controller.updateVehicle);
+router.delete("/:id", validateIdParam("id"), controller.deleteVehicle);
 
 module.exports = router;

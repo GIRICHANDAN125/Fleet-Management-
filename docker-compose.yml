@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fleet_postgres
+    environment:
+      POSTGRES_USER: fleet
+      POSTGRES_PASSWORD: fleetpass
+      POSTGRES_DB: fleet_management
+    ports:
+      - "5432:5432"
+    volumes:
+      - fleet_pgdata:/var/lib/postgresql/data
+
+volumes:
+  fleet_pgdata:

@@ -1,104 +1,54 @@
-const Vehicle = require("../models/Vehicle");
-const Alert = require("../models/alert.model");
+const vehicleService = require("../services/vehicleService");
 
-/* =========================
-   GET ALL VEHICLES
-   ========================= */
-exports.getVehicles = async (req, res) => {
+async function listVehicles(req, res, next) {
   try {
-    const vehicles = await Vehicle.find()
-      .populate("driver", "name phone")
-      .sort({ createdAt: -1 });
-
-    res.json(vehicles);
+    const result = await vehicleService.listVehicles(req.query);
+    res.json({ success: true, data: result });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
-};
+}
 
-/* =========================
-   ADD VEHICLE
-   ========================= */
-exports.addVehicle = async (req, res) => {
+async function getVehicle(req, res, next) {
   try {
-    const vehicle = await Vehicle.create(req.body);
-    res.status(201).json(vehicle);
+    const vehicle = await vehicleService.getVehicleDetails(req.params.id);
+    res.json({ success: true, data: vehicle });
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    next(err);
   }
-};
+}
 
-/* =========================
-   MAINTENANCE
-   ========================= */
-exports.markMaintenance = async (req, res) => {
-  console.log("✅ Maintenance API HIT", req.params.id, req.body);
-
+async function createVehicle(req, res, next) {
   try {
-    const vehicle = await Vehicle.findByIdAndUpdate(
-      req.params.id,
-      { status: "Maintenance" },
-      { new: true }
-    );
-
-    if (!vehicle) {
-      return res.status(404).json({ message: "Vehicle not found" });
-    }
-
-    await Alert.create({
-      type: "Maintenance",
-      title: `${vehicle.vehicleNumber} - ${req.body.issue}`,
-      severity: "warning"
-    });
-
-    res.json(vehicle);
+    const vehicle = await vehicleService.createVehicle(req.body);
+    res.status(201).json({ success: true, data: vehicle });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
-};
+}
 
-/* =========================
-   DELAY
-   ========================= */
-exports.markDelay = async (req, res) => {
-  console.log("✅ Delay API HIT", req.params.id, req.body);
-
+async function updateVehicle(req, res, next) {
   try {
-    const vehicle = await Vehicle.findByIdAndUpdate(
-      req.params.id,
-      { status: "Delayed" },
-      { new: true }
-    );
-
-    if (!vehicle) {
-      return res.status(404).json({ message: "Vehicle not found" });
-    }
-
-    await Alert.create({
-      type: "Delay",
-      title: `${vehicle.vehicleNumber} - ${req.body.delayTime}`,
-      severity: "critical"
-    });
-
-    res.json(vehicle);
+    const vehicle = await vehicleService.updateVehicle(req.params.id, req.body);
+    res.json({ success: true, data: vehicle });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
-};
+}
 
-/* =========================
-   GENERIC STATUS
-   ========================= */
-exports.updateVehicleStatus = async (req, res) => {
+async function deleteVehicle(req, res, next) {
   try {
-    const vehicle = await Vehicle.findByIdAndUpdate(
-      req.params.id,
-      { status: req.body.status },
-      { new: true }
-    );
-
-    res.json(vehicle);
+    const result = await vehicleService.deleteVehicle(req.params.id);
+    res.json({ success: true, data: result });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
+}
+
+module.exports = {
+  listVehicles,
+  getVehicle,
+  createVehicle,
+  updateVehicle,
+  deleteVehicle,
 };
