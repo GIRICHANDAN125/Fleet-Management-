@@ -1,5 +1,15 @@
+const fs = require("fs");
 const path = require("path");
-require("dotenv").config();
+const dotenv = require("dotenv");
+
+if ((process.env.NODE_ENV || "development") !== "test") {
+  for (const envFile of [".env.local", ".env"]) {
+    const envPath = path.resolve(process.cwd(), envFile);
+    if (fs.existsSync(envPath)) {
+      dotenv.config({ path: envPath, quiet: true });
+    }
+  }
+}
 
 function parseBoolean(val, fallback) {
   if (val === undefined || val === "") return fallback;
@@ -20,15 +30,19 @@ function parseOrigins(raw) {
 }
 
 const databaseUrl = process.env.DATABASE_URL || "";
+const databaseUrlUnpooled = process.env.DATABASE_URL_UNPOOLED || "";
 const inferredClient =
   process.env.DB_CLIENT ||
-  (databaseUrl.startsWith("postgres") ? "pg" : "better-sqlite3");
+  ((databaseUrl || databaseUrlUnpooled).startsWith("postgres")
+    ? "pg"
+    : "better-sqlite3");
 
 const env = {
   nodeEnv: process.env.NODE_ENV || "development",
   port: Number(process.env.PORT || 5001),
   dbClient: inferredClient === "sqlite3" ? "better-sqlite3" : inferredClient,
   databaseUrl,
+  databaseUrlUnpooled,
   sqlitePath:
     process.env.SQLITE_PATH ||
     path.resolve(process.cwd(), "data", "fleet.sqlite"),

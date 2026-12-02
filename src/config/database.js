@@ -4,19 +4,26 @@ const knex = require("knex");
 const env = require("./env");
 
 function buildKnexConfig(overrides = {}) {
-  const client = overrides.client || env.dbClient;
+  const client =
+    overrides.client || (overrides.filename ? "better-sqlite3" : env.dbClient);
   const migrationsDir = path.resolve(__dirname, "../db/migrations");
   const seedsDir = path.resolve(__dirname, "../db/seeds");
 
   if (client === "pg") {
+    const connectionString =
+      overrides.connectionString || env.databaseUrl || env.databaseUrlUnpooled;
     const useSsl =
-      env.databaseUrl.includes("sslmode=require") ||
-      (env.nodeEnv === "production" && !env.databaseUrl.includes("localhost"));
+      !connectionString.includes("sslmode=disable") &&
+      (connectionString.includes("sslmode=") ||
+        connectionString.includes("neon.tech") ||
+        (env.nodeEnv === "production" &&
+          !connectionString.includes("localhost") &&
+          !connectionString.includes("127.0.0.1")));
 
     return {
       client: "pg",
       connection: overrides.connection || {
-        connectionString: env.databaseUrl,
+        connectionString,
         ssl: useSsl ? { rejectUnauthorized: false } : false,
       },
       pool: { min: 1, max: 10 },

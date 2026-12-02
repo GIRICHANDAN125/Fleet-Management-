@@ -1,11 +1,33 @@
-const { getDb } = require("../config/database");
+const knex = require("knex");
+const env = require("../config/env");
+const { buildKnexConfig, getDb } = require("../config/database");
 const { seedFleetData, seedDemoUsers } = require("../db/seeds/01_fleet_seed");
 const logger = require("../utils/logger");
+
+async function runLatestMigrations(db) {
+  if (
+    env.dbClient === "pg" &&
+    env.databaseUrlUnpooled &&
+    env.databaseUrlUnpooled !== env.databaseUrl
+  ) {
+    const migrationDb = knex(
+      buildKnexConfig({ connectionString: env.databaseUrlUnpooled })
+    );
+    try {
+      await migrationDb.migrate.latest();
+    } finally {
+      await migrationDb.destroy();
+    }
+    return;
+  }
+
+  await db.migrate.latest();
+}
 
 async function ensureDatabaseReady({ autoMigrate = true, autoSeedIfEmpty = true } = {}) {
   const db = getDb();
   if (autoMigrate) {
-    await db.migrate.latest();
+    await runLatestMigrations(db);
     logger.info("Database migrations verified");
   }
 
